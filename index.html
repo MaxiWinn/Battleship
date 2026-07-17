@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Play Gio.AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a1628;
+      color: #e0e8f0;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 4px;
+      color: #7ec8e3;
+      text-shadow: 0 0 20px #7ec8e388;
+      margin-bottom: 8px;
+    }
+
+    #status {
+      font-size: 1.1rem;
+      color: #aac8e0;
+      min-height: 28px;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    #counter {
+      display: flex;
+      gap: 32px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      color: #506880;
+    }
+    #counter span { color: #7ec8e3; font-weight: bold; }
+
+    .felder {
+      display: flex;
+      gap: 48px;
+      align-items: flex-start;
+    }
+
+    .feld-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .feld-titel {
+      font-size: 0.85rem;
+      letter-spacing: 3px;
+      color: #7ec8e3;
+      text-transform: uppercase;
+    }
+
+    .koordinaten-wrap {
+      display: flex;
+    }
+
+    .spalten-labels {
+      display: grid;
+      grid-template-columns: repeat(10, 42px);
+      margin-left: 28px;
+      margin-bottom: 4px;
+    }
+
+    .spalten-labels span {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #506880;
+    }
+
+    .zeilen-labels {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      width: 24px;
+      margin-right: 4px;
+    }
+
+    .zeilen-labels span {
+      font-size: 0.75rem;
+      color: #506880;
+      text-align: right;
+      line-height: 42px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, 42px);
+      grid-template-rows: repeat(10, 42px);
+      gap: 3px;
+    }
+
+    .zelle {
+      width: 42px;
+      height: 42px;
+      border-radius: 6px;
+      background: #112233;
+      border: 1px solid #1a3550;
+      cursor: default;
+      transition: background 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    /* KI-Feld: klickbar solange Spiel läuft */
+    .ki-grid .zelle.offen {
+      cursor: crosshair;
+    }
+    .ki-grid .zelle.offen:hover {
+      background: #1a4060;
+      transform: scale(1.08);
+      border-color: #7ec8e3;
+    }
+
+    /* Zustände */
+    .zelle.schiff   { background: #1a3a5c; border-color: #2a5a8c; }
+    .zelle.treffer  { background: #8b1a1a; border-color: #cc3333; }
+    .zelle.wasser   { background: #0d2d44; border-color: #1a4a6a; }
+    .zelle.versenkt { background: #5a0a0a; border-color: #aa2222; }
+
+    .schiff-liste {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    .schiff-eintrag {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #7ec8e3;
+      letter-spacing: 1px;
+    }
+
+    .schiff-eintrag.versenkt {
+      color: #cc3333;
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+
+    .schiff-kacheln {
+      display: flex;
+      gap: 2px;
+    }
+
+    .schiff-kachel {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: #1a3a5c;
+      border: 1px solid #2a5a8c;
+    }
+
+    .schiff-eintrag.versenkt .schiff-kachel {
+      background: #5a0a0a;
+      border-color: #aa2222;
+    }
+
+    #btn-neu {
+      margin-top: 28px;
+      padding: 12px 36px;
+      font-size: 1rem;
+      letter-spacing: 2px;
+      background: transparent;
+      color: #7ec8e3;
+      border: 1px solid #7ec8e3;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    #btn-neu:hover {
+      background: #7ec8e3;
+      color: #0a1628;
+    }
+
+    /* ── Mobile ─────────────────────────────── */
+    @media (max-width: 780px) {
+      h1 { font-size: 1.3rem; letter-spacing: 2px; }
+
+      .felder {
+        flex-direction: column;
+        align-items: center;
+        gap: 32px;
+      }
+
+      .zelle {
+        width: 30px;
+        height: 30px;
+        font-size: 0.9rem;
+        border-radius: 4px;
+      }
+
+      .grid {
+        grid-template-columns: repeat(10, 30px);
+        grid-template-rows:    repeat(10, 30px);
+        gap: 2px;
+      }
+
+      .spalten-labels {
+        grid-template-columns: repeat(10, 30px);
+        margin-left: 22px;
+      }
+
+      .zeilen-labels { width: 18px; }
+      .zeilen-labels span { line-height: 30px; font-size: 0.65rem; }
+      .spalten-labels span { font-size: 0.65rem; }
+
+      .schiff-kachel { width: 10px; height: 10px; }
+      .schiff-eintrag { font-size: 0.72rem; }
+
+      #btn-neu { padding: 10px 24px; font-size: 0.9rem; }
+      #overlay-titel { font-size: 2.2rem; }
+    }
+
+    /* ── Placement Panel ─────────────────────────────── */
+    #placement-panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-top: 20px;
+      padding: 20px 28px;
+      border: 1px solid #1a3550;
+      border-radius: 10px;
+      background: #0d1e30;
+      min-width: 260px;
+    }
+    #placement-panel.aktiv { display: flex; }
+
+    #placement-titel {
+      font-size: 0.8rem;
+      letter-spacing: 3px;
+      color: #7ec8e3;
+      text-transform: uppercase;
+    }
+
+    .placement-schiff {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+      border: 1px solid transparent;
+      transition: background 0.15s;
+    }
+    .placement-schiff:hover  { background: #1a3550; }
+    .placement-schiff.aktiv  { border-color: #7ec8e3; background: #122840; }
+    .placement-schiff.gesetzt { opacity: 0.35; cursor: default; }
+    .placement-schiff span   { font-size: 0.8rem; color: #aac8e0; }
+
+    #placement-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .pl-btn {
+      padding: 8px 18px;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      background: transparent;
+      border: 1px solid #7ec8e3;
+      color: #7ec8e3;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pl-btn:hover { background: #7ec8e3; color: #0a1628; }
+    .pl-btn:disabled { opacity: 0.3; cursor: default; }
+
+    /* Vorschau-Zellen beim Hover im Placement */
+    .zelle.preview-ok      { background: #1a5a3a; border-color: #2a9a5a; }
+    .zelle.preview-error   { background: #5a1a1a; border-color: #aa2222; }
+
+    /* Game-Over Overlay */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 20, 0.92);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      animation: fadeIn 0.4s ease;
+    }
+    #overlay.aktiv { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    #overlay-titel {
+      font-size: 3.5rem;
+      letter-spacing: 6px;
+      text-shadow: 0 0 30px currentColor;
+    }
+    #overlay-titel.gewonnen { color: #7ec8e3; }
+    #overlay-titel.verloren { color: #cc3333; }
+
+    #overlay-sub {
+      font-size: 1.1rem;
+      color: #aac8e0;
+      letter-spacing: 2px;
+    }
+
+    #overlay-btn {
+      padding: 14px 48px;
+      font-size: 1rem;
+      letter-spacing: 3px;
+      background: transparent;
+      border: 1px solid #7ec8e3;
+      color: #7ec8e3;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    #overlay-btn:hover {
+      background: #7ec8e3;
+      color: #0a1628;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Play Gio.AI</h1>
+<div id="status">Click NEW GAME to start</div>
+<div id="counter">
+  <div>SHOTS: <span id="cnt-schuesse">0</span></div>
+  <div>HITS: <span id="cnt-treffer">0</span></div>
+  <div>SUNK: <span id="cnt-versenkt">0</span></div>
+</div>
+
+<div class="felder">
+
+  <!-- Spieler-Feld -->
+  <div class="feld-wrap">
+    <div class="feld-titel">Your Fleet</div>
+    <div class="spalten-labels" id="sp-labels-spieler"></div>
+    <div class="koordinaten-wrap">
+      <div class="zeilen-labels" id="zl-labels-spieler"></div>
+      <div class="grid spieler-grid" id="spieler-grid"></div>
+    </div>
+    <div class="schiff-liste" id="spieler-schiffe"></div>
+  </div>
+
+  <!-- Placement Panel (nur während Platzierungsphase sichtbar) -->
+  <div id="placement-panel">
+    <div id="placement-titel">Deploy your Fleet</div>
+    <div id="placement-liste"></div>
+    <div id="placement-buttons">
+      <button class="pl-btn" id="btn-drehen" onclick="drehen()">↺ ROTATE</button>
+      <button class="pl-btn" id="btn-fertig" onclick="platzierungFertig()" disabled>✓ DONE</button>
+    </div>
+  </div>
+
+  <!-- KI-Feld -->
+  <div class="feld-wrap">
+    <div class="feld-titel">Gio.AI</div>
+    <div class="spalten-labels" id="sp-labels-ki"></div>
+    <div class="koordinaten-wrap">
+      <div class="zeilen-labels" id="zl-labels-ki"></div>
+      <div class="grid ki-grid" id="ki-grid"></div>
+    </div>
+    <div class="schiff-liste" id="ki-schiffe"></div>
+  </div>
+
+</div>
+
+<button id="btn-neu" onclick="neuesSpiel()">NEW GAME</button>
+
+<!-- Game-Over Overlay -->
+<div id="overlay">
+  <div id="overlay-titel">GEWONNEN</div>
+  <div id="overlay-sub">Alle feindlichen Schiffe versenkt</div>
+  <button id="overlay-btn" onclick="neuesSpiel()">PLAY AGAIN</button>
+</div>
+
+<script>
+  let spielLaeuft = false;
+  let cntSchuesse = 0, cntTreffer = 0, cntVersenkt = 0;
+
+  function updateCounter() {
+    document.getElementById('cnt-schuesse').textContent = cntSchuesse;
+    document.getElementById('cnt-treffer').textContent  = cntTreffer;
+    document.getElementById('cnt-versenkt').textContent = cntVersenkt;
+  }
+
+  // Placement-Zustand
+  const SCHIFFE_DEF = [
+    { name: 'Battleship', groesse: 4 },
+    { name: 'Cruiser',    groesse: 3 },
+    { name: 'Cruiser',    groesse: 3 },
+    { name: 'Destroyer',  groesse: 2 },
+    { name: 'Destroyer',  groesse: 2 },
+    { name: 'Destroyer',  groesse: 2 },
+    { name: 'Submarine',  groesse: 1 },
+    { name: 'Submarine',  groesse: 1 },
+    { name: 'Submarine',  groesse: 1 },
+    { name: 'Submarine',  groesse: 1 },
+  ];
+  let platzierungsPhase = false;   // true während Schiffe platziert werden
+  let aktivesSchiff     = 0;       // Index in SCHIFFE_DEF
+  let horizontal        = true;    // Ausrichtung: true = horizontal
+  let gesetzte          = [];      // [{row, col, horizontal}, ...]
+
+  // Koordinaten-Labels einmalig befüllen
+  function bauLabels() {
+    ['sp-labels-spieler','sp-labels-ki'].forEach(id => {
+      const el = document.getElementById(id);
+      for (let i = 0; i < 10; i++) {
+        const s = document.createElement('span');
+        s.textContent = i;
+        el.appendChild(s);
+      }
+    });
+    ['zl-labels-spieler','zl-labels-ki'].forEach(id => {
+      const el = document.getElementById(id);
+      for (let i = 0; i < 10; i++) {
+        const s = document.createElement('span');
+        s.textContent = i;
+        el.appendChild(s);
+      }
+    });
+  }
+
+  function zellSymbol(wert) {
+    if (wert === 'X') return '💥';
+    if (wert === 'V') return '💥';
+    if (wert === 'O') return '🌊';
+    return '';
+  }
+
+  function zellKlasse(wert, istKI) {
+    if (wert === 'V') return 'versenkt';  // versenkt – immer sichtbar
+    if (wert === 'X') return 'treffer';
+    if (wert === 'O') return 'wasser';
+    if (wert === 'S') return 'schiff';    // nur Spieler-Feld
+    return istKI ? 'offen' : '';          // KI: offen = klickbar
+  }
+
+  function renderSchiffe(listeId, schiffe) {
+    const container = document.getElementById(listeId);
+    container.innerHTML = '';
+    schiffe.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'schiff-eintrag' + (s.versenkt ? ' versenkt' : '');
+
+      const kacheln = document.createElement('div');
+      kacheln.className = 'schiff-kacheln';
+      for (let i = 0; i < s.groesse; i++) {
+        const k = document.createElement('div');
+        k.className = 'schiff-kachel';
+        kacheln.appendChild(k);
+      }
+
+      const label = document.createElement('span');
+      label.textContent = s.name;
+
+      div.appendChild(kacheln);
+      div.appendChild(label);
+      container.appendChild(div);
+    });
+  }
+
+  function renderGrid(gridId, daten, istKI) {
+    const container = document.getElementById(gridId);
+    container.innerHTML = '';
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 10; c++) {
+        const wert  = daten[r][c];
+        const zelle = document.createElement('div');
+        zelle.className = 'zelle ' + zellKlasse(wert, istKI);
+        zelle.dataset.row = r;
+        zelle.dataset.col = c;
+        zelle.textContent = zellSymbol(wert);
+        if (istKI && spielLaeuft && zelle.classList.contains('offen')) {
+          zelle.onclick = () => schiessen(r, c);
+        }
+        container.appendChild(zelle);
+      }
+    }
+  }
+
+  function zeigeOverlay(typ, titel, sub) {
+    const overlay = document.getElementById('overlay');
+    const ot = document.getElementById('overlay-titel');
+    ot.textContent = titel;
+    ot.className = typ;  // 'gewonnen' oder 'verloren'
+    document.getElementById('overlay-sub').textContent = sub;
+    overlay.classList.add('aktiv');
+  }
+
+  // Hilfsfunktion: Zellen die ein Schiff belegen würde
+  function schiffZellen(row, col, groesse, horiz) {
+    const zellen = [];
+    for (let i = 0; i < groesse; i++) {
+      zellen.push(horiz ? [row, col + i] : [row + i, col]);
+    }
+    return zellen;
+  }
+
+  // Prüfen ob Position gültig ist
+  function istGueltig(row, col, groesse, horiz) {
+    const zellen = schiffZellen(row, col, groesse, horiz);
+    for (const [r, c] of zellen) {
+      if (r < 0 || r > 9 || c < 0 || c > 9) return false;
+    }
+    // Überlappung mit gesetzten Schiffen prüfen
+    const belegt = new Set();
+    gesetzte.forEach((s, i) => {
+      schiffZellen(s.row, s.col, SCHIFFE_DEF[i].groesse, s.horizontal)
+        .forEach(([r, c]) => belegt.add(r + ',' + c));
+    });
+    return !zellen.some(([r, c]) => belegt.has(r + ',' + c));
+  }
+
+  // Vorschau auf dem Spieler-Grid anzeigen
+  function zeigeVorschau(row, col) {
+    if (!platzierungsPhase || aktivesSchiff >= SCHIFFE_DEF.length) return;
+    const groesse = SCHIFFE_DEF[aktivesSchiff].groesse;
+    const ok      = istGueltig(row, col, groesse, horizontal);
+    const zellen  = schiffZellen(row, col, groesse, horizontal);
+    const coords  = new Set(zellen.map(([r, c]) => r + ',' + c));
+
+    document.querySelectorAll('#spieler-grid .zelle').forEach(el => {
+      el.classList.remove('preview-ok', 'preview-error');
+      const r = parseInt(el.dataset.row);
+      const c = parseInt(el.dataset.col);
+      if (coords.has(r + ',' + c)) {
+        el.classList.add(ok ? 'preview-ok' : 'preview-error');
+      }
+    });
+  }
+
+  function loescheVorschau() {
+    document.querySelectorAll('#spieler-grid .zelle')
+      .forEach(el => el.classList.remove('preview-ok', 'preview-error'));
+  }
+
+  // Schiff platzieren bei Klick
+  function platziere(row, col) {
+    if (!platzierungsPhase || aktivesSchiff >= SCHIFFE_DEF.length) return;
+    const groesse = SCHIFFE_DEF[aktivesSchiff].groesse;
+    if (!istGueltig(row, col, groesse, horizontal)) return;
+
+    gesetzte.push({ row, col, horizontal });
+
+    // Panel-Eintrag als gesetzt markieren
+    document.getElementById('ps-' + aktivesSchiff).classList.replace('aktiv', 'gesetzt');
+    aktivesSchiff++;
+
+    // Nächstes Schiff aktivieren
+    if (aktivesSchiff < SCHIFFE_DEF.length) {
+      document.getElementById('ps-' + aktivesSchiff).classList.add('aktiv');
+      document.getElementById('status').textContent =
+        `Place: ${SCHIFFE_DEF[aktivesSchiff].name} (${SCHIFFE_DEF[aktivesSchiff].groesse} cells)`;
+    } else {
+      document.getElementById('btn-fertig').disabled = false;
+      document.getElementById('status').textContent = 'All ships placed! Click DONE.';
+    }
+
+    // Grid neu zeichnen mit gesetzten Schiffen
+    renderGridMitGesetzt();
+    loescheVorschau();
+  }
+
+  function drehen() {
+    horizontal = !horizontal;
+    document.getElementById('btn-drehen').textContent = horizontal ? '↺ ROTATE  (→)' : '↺ ROTATE  (↓)';
+  }
+
+  // Spieler-Grid mit bereits gesetzten Schiffen rendern
+  function renderGridMitGesetzt() {
+    const belegt = {};
+    gesetzte.forEach((s, i) => {
+      schiffZellen(s.row, s.col, SCHIFFE_DEF[i].groesse, s.horizontal)
+        .forEach(([r, c]) => belegt[r + ',' + c] = true);
+    });
+
+    const container = document.getElementById('spieler-grid');
+    container.innerHTML = '';
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 10; c++) {
+        const zelle = document.createElement('div');
+        zelle.className = 'zelle ' + (belegt[r + ',' + c] ? 'schiff' : '');
+        zelle.dataset.row = r;
+        zelle.dataset.col = c;
+        if (platzierungsPhase) {
+          zelle.onmouseenter = () => zeigeVorschau(r, c);
+          zelle.onmouseleave = loescheVorschau;
+          zelle.onclick      = () => platziere(r, c);
+          zelle.style.cursor = 'crosshair';
+        }
+        container.appendChild(zelle);
+      }
+    }
+  }
+
+  async function platzierungFertig() {
+    const res  = await fetch('/place', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ placements: gesetzte })
+    });
+    const data = await res.json();
+    if (data.fehler) { alert(data.fehler); return; }
+
+    // Battle-Phase starten
+    platzierungsPhase = false;
+    spielLaeuft       = true;
+    cntSchuesse = 0; cntTreffer = 0; cntVersenkt = 0;
+    updateCounter();
+    document.getElementById('placement-panel').classList.remove('aktiv');
+    document.getElementById('status').textContent = 'Your turn – fire at the enemy!';
+
+    renderGrid('spieler-grid', data.spieler_grid, false);
+    renderGrid('ki-grid',      data.ki_grid,      true);
+    renderSchiffe('spieler-schiffe', data.spieler_schiffe);
+    renderSchiffe('ki-schiffe',      data.ki_schiffe);
+  }
+
+  async function neuesSpiel() {
+    document.getElementById('overlay').classList.remove('aktiv');
+    const res  = await fetch('/new');
+    const data = await res.json();
+
+    // Placement-Phase starten
+    platzierungsPhase = true;
+    spielLaeuft       = false;
+    aktivesSchiff     = 0;
+    horizontal        = true;
+    gesetzte          = [];
+
+    document.getElementById('status').textContent = 'Deploy your fleet on your board!';
+    document.getElementById('placement-panel').classList.add('aktiv');
+    document.getElementById('btn-fertig').disabled = true;
+
+    // Panel-Liste befüllen
+    const liste = document.getElementById('placement-liste');
+    liste.innerHTML = '';
+    SCHIFFE_DEF.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'placement-schiff' + (i === 0 ? ' aktiv' : '');
+      div.id = 'ps-' + i;
+
+      const kacheln = document.createElement('div');
+      kacheln.className = 'schiff-kacheln';
+      for (let k = 0; k < s.groesse; k++) {
+        const k2 = document.createElement('div');
+        k2.className = 'schiff-kachel';
+        kacheln.appendChild(k2);
+      }
+      const label = document.createElement('span');
+      label.textContent = s.name;
+
+      div.appendChild(kacheln);
+      div.appendChild(label);
+      liste.appendChild(div);
+    });
+
+    renderGridMitGesetzt();                          // Spieler-Grid mit Placement-Events
+    renderGrid('ki-grid', data.ki_grid, false);      // KI noch nicht klickbar
+  }
+
+  async function schiessen(row, col) {
+    if (!spielLaeuft) return;
+
+    const res  = await fetch('/shoot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ row, col })
+    });
+    const data = await res.json();
+    if (data.fehler) return;
+
+    renderGrid('spieler-grid', data.spieler_grid, false);
+    renderGrid('ki-grid',      data.ki_grid,      true);
+    renderSchiffe('spieler-schiffe', data.spieler_schiffe);
+    renderSchiffe('ki-schiffe',      data.ki_schiffe);
+
+    // Status-Text
+    const sr = data.spieler_schuss.resultat;
+    cntSchuesse++;
+    if (sr === 'treffer' || sr === 'versenkt') cntTreffer++;
+    if (sr === 'versenkt') cntVersenkt++;
+    updateCounter();
+    let txt = sr === 'treffer'  ? '💥 Hit!'
+            : sr === 'versenkt' ? '💥 SUNK!'
+            :                     '🌊 Miss...';
+
+    if (data.ki_schuss) {
+      const kr = data.ki_resultat;
+      txt += kr === 'treffer'  ? '  |  AI: 💥 Hit!'
+           : kr === 'versenkt' ? '  |  AI: 💥 SUNK!'
+           :                     '  |  AI: 🌊 Miss';
+    }
+
+    if (data.gewonnen === 'spieler') {
+      spielLaeuft = false;
+      txt = '🏆 You Won vs. Gio.AI!';
+      zeigeOverlay('gewonnen', '🏆 YOU WON', 'vs. Gio.AI');
+    } else if (data.gewonnen === 'ki') {
+      spielLaeuft = false;
+      txt = '💀 You Lost vs. Gio.AI. Nochmal?';
+      zeigeOverlay('verloren', '💀 YOU LOST', 'vs. Gio.AI');
+    }
+
+    document.getElementById('status').textContent = txt;
+  }
+
+  bauLabels();
+</script>
+</body>
+</html>
